@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Notities
+
+# Folders
+/docs/
+/data/
+/tutorial/
+
+
+
+# Scripts
+/eval/*.docx
+
+# Tests
+
+.pytest_cache/
+
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+
+# IDE
+.vscode/
+.idea/
+.spyproject/
+
+# Operating system
+.DS_Store
+Thumbs.db
