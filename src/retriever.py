@@ -6,7 +6,7 @@ from ingest import embedding_model, hf_model
 
 
 def cosine_similarity(a, b):
-    # a and b: two embeddings (lists of 768 numbers)
+    # a and b: two embeddings (lists of 1024 numbers)
     # dot_product: each number of a times the number at the same position in b, all added up
     dot_product = sum([x * y for x, y in zip(a, b)])
     # norm_a and norm_b: the length of each embedding.

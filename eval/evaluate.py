@@ -26,7 +26,7 @@ labeled_chunks = add_label(chunks_per_document)
 # Creates the embedding for each labeled chunk. Labeled chunks is a list of dictionaries (one dict per chunk)
 labeled_chunks = build_index(labeled_chunks)
 
-print(len(labeled_chunks)) # expected: 33
+print(len(labeled_chunks)) # expected: 38
 print(len(questions)) # expected: 20
 
 num_found = 0
@@ -54,8 +54,8 @@ for q in questions:
             print("   retrieved:", labeled_chunk["source"], labeled_chunk["number"], round(similarity, 3))
         print("   correct:  ", q["correct_chunks"])
         
-        # all 33 chunks, from best to worst
-        all_results = retrieve(q["question"], labeled_chunks, top_k=33)
+        # all 38 chunks, from best to worst
+        all_results = retrieve(q["question"], labeled_chunks, top_k=38)
           
         for place, result in enumerate(all_results, start=1):
             labeled_chunk = result[0]
