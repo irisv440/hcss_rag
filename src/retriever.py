@@ -2,7 +2,7 @@
 
 import ollama
 
-from ingest import embedding_model
+from ingest import embedding_model, hf_model
 
 
 def cosine_similarity(a, b):
@@ -18,7 +18,9 @@ def cosine_similarity(a, b):
 
 def retrieve(query, labeled_chunks, top_k=3):
     # convert the question (query) to an embedding, with the same model as the chunks
-    query_embedding = ollama.embed(model=embedding_model, input=query)['embeddings'][0]
+    #query_embedding = ollama.embed(model=embedding_model, input=query)['embeddings'][0]
+    query_embedding_array = hf_model.encode(query)
+    query_embedding = query_embedding_array.tolist()
 
     # compare the question with every chunk
     similarities = [] # list of tuples (labeled_chunk, similarity)

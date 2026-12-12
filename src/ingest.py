@@ -7,9 +7,11 @@ Load documents, split them into chunks, embed them and store them in the vector 
 from pathlib import Path
 from docx import Document
 import ollama # import ollama to convert text to embedding
+from sentence_transformers import SentenceTransformer
 
 # embedding_model = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'  # baseline: 18/20
 embedding_model = 'bge-m3'
+hf_model = SentenceTransformer("BAAI/bge-m3")
 
 def chunk_markdown(text):
     """
@@ -47,7 +49,7 @@ def chunk_docx(doc):
     chunks.append("\n".join(chunk))
     return chunks
 
-def build_index(labeled_chunks): # todo: embeddings
+def build_index(labeled_chunks):
     """
     Add an embedding to every labeled chunk.
 
@@ -59,13 +61,11 @@ def build_index(labeled_chunks): # todo: embeddings
     returns:        the same list, each dictionary now also with "embedding"
     """
 
-    #- labeled_chunks[0] is de eerste dictionary.
-    #- labeled_chunks[0]["text"] is de tekst van die chunk.
     for labeled_chunk in labeled_chunks:
         # input for embedding = labeled_chunk["text"] --> 'embedding' will be part of labeled_chunks dictionary
-        labeled_chunk["embedding"] = ollama.embed(model=embedding_model, input= labeled_chunk["text"])['embeddings'][0]
-
-
+        # labeled_chunk["embedding"] = ollama.embed(model=embedding_model, input= labeled_chunk["text"])['embeddings'][0]
+        embedding = hf_model.encode(labeled_chunk["text"]) #. encode returns a numpy array
+        labeled_chunk["embedding"] = embedding.tolist()
 
     return labeled_chunks
 
