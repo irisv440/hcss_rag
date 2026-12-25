@@ -1,16 +1,15 @@
 """
-Load documents, split them into chunks, embed them and store them in the vector store.
+Load documents, split them into chunks, embed them and keep them in memory.
 
 @author: irisv
 """
 
 from pathlib import Path
 from docx import Document
-import ollama # import ollama to convert text to embedding
 from sentence_transformers import SentenceTransformer
 
-# embedding_model = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'  # baseline: 18/20
-embedding_model = 'bge-m3'
+# embedding_model = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'  # baseline: 17/20 on the same chunks
+# embedding_model = 'bge-m3' # 18/20
 hf_model = SentenceTransformer("BAAI/bge-m3")
 
 def chunk_markdown(text):
@@ -53,7 +52,7 @@ def build_index(labeled_chunks):
     """
     Add an embedding to every labeled chunk.
 
-    The embedding is computed by Ollama with embedding_model (set at the top of this file)
+    The embedding is computed by hf_model (set at the top of this file)
     from labeled_chunk["text"], and stored under the key "embedding" (a list of numbers).
     The dictionaries are changed in place; the same list is also returned.
 
@@ -63,7 +62,6 @@ def build_index(labeled_chunks):
 
     for labeled_chunk in labeled_chunks:
         # input for embedding = labeled_chunk["text"] --> 'embedding' will be part of labeled_chunks dictionary
-        # labeled_chunk["embedding"] = ollama.embed(model=embedding_model, input= labeled_chunk["text"])['embeddings'][0]
         embedding = hf_model.encode(labeled_chunk["text"]) #. encode returns a numpy array
         labeled_chunk["embedding"] = embedding.tolist()
 
@@ -84,14 +82,6 @@ def load_and_chunk(data_dir):
     data_dir: Path of the folder with the documents
     returns:  dictionary, file name -> list of chunks (strings)
     """
-# chunks_per_document: dictionary, file name -> list of chunks (strings)
-# {
-#     "design_decisions.md": ["chunk 0", "chunk 1", ...],  # 8 chunks
-#     "HCSS_short_sleep_definition_2026-10-30.docx": ["chunk 0", "chunk 1", ...],  # 13 chunks
-#     "README.md": ["chunk 0", "chunk 1", ...]  # 17 chunks (12 before splitting chunk 7)
-# }
-# chunks_per_document["README.md"]     -> list with all chunks of README.md
-# chunks_per_document["README.md"][13] -> chunk 13 of README.md (Roster optimisation), one string
     
     chunks_per_document = {}
     
@@ -116,7 +106,7 @@ def load_and_chunk(data_dir):
              doc = Document(path)
              chunks_per_document[path.name] = chunk_docx(doc)
          else:
-             raise NotImplementedError
+             raise NotImplementedError(f"File type not supported: {path.name}")
     
     return chunks_per_document
 

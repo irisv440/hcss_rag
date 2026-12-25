@@ -18,7 +18,7 @@ from questions import questions
 path = Path(__file__).parent.parent/"data"
 
 
-# Load the data en prepare the chunks
+# Load the data and prepare the chunks
 chunks_per_document = load_and_chunk(path)
 
 # Gives the chunks a label pointing to its place in the document
@@ -33,7 +33,7 @@ num_found = 0
 
 for q in questions:
     
-    #question = questions[q]
+    # question = questions[q]
     results = retrieve(q["question"], labeled_chunks) # Question & 'database' labeled_chunks as input
     
     found = False
@@ -46,7 +46,6 @@ for q in questions:
     # If one of the correct chunks is found, 'found' stays True and 1 is added to num_found
     if found:
         num_found += 1
-    #print(q['nr'], found)
     print("Question", q["nr"], "- correct chunk in top 3:", found, "-", q["question"])
     
     if not found:
@@ -55,47 +54,29 @@ for q in questions:
         print("   correct:  ", q["correct_chunks"])
         
         # all 38 chunks, from best to worst
-        all_results = retrieve(q["question"], labeled_chunks, top_k=38)
+        all_results = retrieve(q["question"], labeled_chunks, top_k=len(labeled_chunks)) # ranked results
           
         for place, result in enumerate(all_results, start=1):
             labeled_chunk = result[0]
-            similarity = result[1]
+            similarity = result[1] 
             retrieved_chunk = (labeled_chunk["source"], labeled_chunk["number"])
             if retrieved_chunk in q["correct_chunks"]:
                 print("   place of the correct chunk:", place, "- similarity:", round(similarity, 3))
 
-print(num_found)
+print("Correct chunk in top 3:", num_found, "of", len(questions))
 
+ranks = []
+for q in questions:
+    results = retrieve(q["question"], labeled_chunks, top_k=len(labeled_chunks))
+    for rank, (chunk, _) in enumerate(results, start=1): # index -> start=1 : rank needs to start at 1, not zero-based like usual python-indexing.
+        if (chunk["source"], chunk["number"]) in q["correct_chunks"]:
+            ranks.append(rank)
+            break
 
-  # - results[0]: the best chunk, results[0][0] is de dictionary, results[0][1] sim score
-  # - results[1]: the second best
-  # - results[2]: the third best
-# questions: list of 20 dictionaries, one per question
-# [
-#     {"nr": 1,
-#      "question": "How much time off must there be between two shifts of the same person?",
-#      "correct_chunks": [("design_decisions.md", 7), ("README.md", 8)]},
-#     {"nr": 2,
-#      "question": "How can I see that someone was swapped to another team?",
-#      "correct_chunks": [("design_decisions.md", 7)]},
-#     ...
-# ]
-# In the loop, question is one of these dictionaries. For question 1:
-# question["nr"]              -> 1
-# question["question"]        -> the text of the question
-# question["correct_chunks"]  -> list of tuples (source, number)
+hit1 = sum(r <= 1 for r in ranks) / len(questions)
+hit3 = sum(r <= 3 for r in ranks) / len(questions)
+mrr = sum(1 / r for r in ranks) / len(questions)
 
-# ● De telling, onder de twee prints in evaluate.py:
-
-#   1. Maak een teller: num_found = 0
-#   2. Loop over questions, met question als naam voor elk element.
-#   3. In die loop:
-#      - results = retrieve(question["question"], labeled_chunks)
-#      - found = False
-#   4. Daarbinnen een tweede loop: for labeled_chunk, similarity in results:
-#      - Maak retrieved_chunk = (labeled_chunk["source"], labeled_chunk["number"])
-#      - Zit retrieved_chunk in question["correct_chunks"]? Zet dan found = True.
-#   5. Na de binnenste loop, maar nog in de buitenste:
-#      - Is found waar, tel dan 1 op bij num_found.
-#      - Print question["nr"] en found.
-#   6. Na beide loops: print num_found.
+print("Hit rate@1:", round(hit1, 2))
+print("Hit rate@3:", round(hit3, 2))
+print("MRR:", round(mrr, 2))

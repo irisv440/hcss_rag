@@ -1,5 +1,5 @@
 """
-Question set to measure retrieval (step 4) and answers (step 7).
+Question set to measure retrieval and answers.
 
 nr:             question number
 question:       the question, as a user could ask it

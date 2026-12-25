@@ -20,12 +20,13 @@ def answer(question, labeled_chunks):
         chunk_texts.append(labeled_chunk["text"])
     context = "\n\n".join(chunk_texts)
     
-    # Prompt: instruction, context and question
+    # Prompt: instruction and context
     prompt = (
         "Answer the question using only the context below. "
-        "If the answer is not in the context, say that you do not know. \n\n"
+        "The context may use different words than the question. "
+        "If the context contains relevant information, give the answer directly. "
+        "Only if the context contains nothing relevant, say that you do not know. \n\n"
         f"Context:\n{context}\n\n"
-              
     )
 
 
@@ -33,11 +34,14 @@ def answer(question, labeled_chunks):
         model = language_model,
         messages = [
             {'role': 'system', 'content': prompt},
-            {'role': 'user', 'content': question}]) # user question
+            {'role': 'user', 'content': question}],  # user question    
+        # temperature 0: always pick the most likely token, so answers are (nearly) reproducible
+        # num_ctx: context window in tokens (prompt + answer); a prompt that does not fit is cut off silently
+        options = {'temperature': 0, 'num_ctx': 8192})
     
-    return prompt, response
+    return prompt, response, results # return results on the retrieval along with prompt and response
 
-if __name__ == "__main__": # Build database and prints the 
+if __name__ == "__main__": # Build the index, ask a question and print the answer 
     
     path = Path(__file__).parent.parent / "data"
     chunks_per_document = load_and_chunk(path)
@@ -48,11 +52,17 @@ if __name__ == "__main__": # Build database and prints the
     labeled_chunks = build_index(labeled_chunks)
     
     question = input("Question: ")
-    prompt, response = answer(question, labeled_chunks) # returns the prompt above, including question
+    prompt, response, results = answer(question, labeled_chunks) # prompt = instruction + context, without the question
 
-    # Print respons from the chatbot
+    # Print the response and results
+
     print('Chatbot response:')
     print(response['message']['content'])
     length = response['prompt_eval_count']
-    print(length)
+    print("Prompt length in tokens:", length)
+    
+    # Results
+    print("Sources:")
+    for labeled_chunk, similarity in results:
+        print("-", labeled_chunk["source"], "chunk", labeled_chunk["number"], "- similarity:", round(similarity, 3))
 
