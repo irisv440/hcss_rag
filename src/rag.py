@@ -10,7 +10,7 @@ from retriever import retrieve
 
 language_model =  'llama3.2:3b'
 
-def answer(question, labeled_chunks):
+def answer(question, labeled_chunks, seed=None):
     # Retrieval: the 3 most similar chunks, as tuples (labeled_chunk, similarity)
     results = retrieve(question, labeled_chunks) # get similarities
     
@@ -28,18 +28,23 @@ def answer(question, labeled_chunks):
         "Only if the context contains nothing relevant, say that you do not know. \n\n"
         f"Context:\n{context}\n\n"
     )
-
+    
+    # temperature 0: always pick the most likely token, so answers are (nearly) reproducible, temperature >>: more variation
+    # 0.2: a little variation between runs, but still mostly the most likely tokens (usual for factual tasks: 0 to 0.3)
+    # num_ctx: context window in tokens (prompt + answer); a prompt that does not fit is cut off silently
+    options = {'temperature': 0.2, 'num_ctx': 8192} # options dictionary
+    if seed is not None:
+        options['seed'] = seed
 
     response = ollama.chat(
         model = language_model,
         messages = [
             {'role': 'system', 'content': prompt},
-            {'role': 'user', 'content': question}],  # user question    
-        # temperature 0: always pick the most likely token, so answers are (nearly) reproducible
-        # num_ctx: context window in tokens (prompt + answer); a prompt that does not fit is cut off silently
-        options = {'temperature': 0, 'num_ctx': 8192})
+            {'role': 'user', 'content': question}],  # user question
+        options=options)
+
     
-    return prompt, response, results # return results on the retrieval along with prompt and response
+    return prompt, response, results # return results (results = retrieve()) on the retrieval along with prompt and response
 
 if __name__ == "__main__": # Build the index, ask a question and print the answer 
     

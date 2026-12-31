@@ -5,7 +5,7 @@ Ask questions in plain English about the documentation of my project [Human-Cent
 This is a small retrieval-augmented generation (RAG) pipeline, written without a RAG framework or vector database, to understand and measure each step. Everything runs locally.
 The documents in `data/` were written for the HCSS project itself, so they use its own terms (for example *Strategy B* or *signal A*). These terms are explained in the documents, not in this README.
 
-**Result so far:** for 18 of the 20 test questions, a correct chunk is in the top 3. The generated answers have not been evaluated systematically yet.
+**Result so far:** hit rate@3 is 18 of 20: for 18 of the 20 test questions, a correct chunk is in the top 3. Correctness, judged against the key facts, is 0.56 on average over the 60 generated answers.
 
 ## How it works
 
@@ -63,13 +63,29 @@ Measure the retrieval (Ollama is not needed):
 python eval/evaluate.py
 ```
 
-The embeddings are computed again at every start, so both scripts take a while on a CPU.
+Generate the answers to the 20 questions, three times each (seeds 1, 2 and 3; Ollama must be running):
+
+```bash
+python eval/eval_answer_questions.py
+```
+
+The answers are saved to `eval/answers_seeds_1_2_3.xlsx`, to be judged by hand.
+
+The embeddings are computed again at every start, so the scripts take a while on a CPU.
 
 ## Evaluation
 
 `eval/questions.py` contains 20 questions, written as a user could ask them. For each question it lists the chunks that contain the answer, and the key facts a correct answer must contain.
 
-Retrieval is currently scored with hit rate@k: a question counts as a hit when at least one of its correct chunks is in the top k. `eval/evaluate.py` reports hit rate@1, hit rate@3 and MRR (mean reciprocal rank: the average of 1 / rank of the first correct chunk) for bge-m3; the baseline numbers are not yet reproducible with it (see Next steps). These numbers measure retrieval only, not the generated answers.
+**Metrics**
+
+- **Hit rate@k** (retrieval): the share of questions for which at least one correct chunk is in the top k retrieved chunks.
+- **MRR**, mean reciprocal rank (retrieval): the average of 1 / rank of the first correct chunk. 1 means the correct chunk is always first.
+- **Correctness** (answers): the fraction of a question's key facts that the answer contains.
+- **Agreement** (judging): the share of answers to which both assessors gave the same correctness score.
+- **Faithfulness** (answers, not measured yet): whether everything in an answer is supported by the retrieved chunks.
+
+**Retrieval.** `eval/evaluate.py` reports hit rate@1, hit rate@3 and MRR for bge-m3. The baseline numbers are not yet reproducible with it (see Next steps).
 
 | Embedding model | Hit rate@1 | Hit rate@3 | MRR |
 |---|---|---|---|
@@ -83,11 +99,25 @@ With 20 questions, a difference of one or two is small. The other reason for bge
 | Question | Rank of the correct chunk |
 |---|---|
 | 8. What could the optimiser overlook if nights without sleep are ignored? | 6 |
-| 20. What are the endpoints in the project and what do they return? | 8 |
+| 20. What are the endpoints in the project and what do they return? | 7 |
+
+**Answers: correctness**
+
+Each answer is judged against the key facts of its question. The score is the fraction of key facts the answer contains: meaning counts, and a half fact counts as 0, as in the nugget evaluation of TREC RAG 2024. `eval/eval_answer_questions.py` generates every answer three times (temperature 0.2, seeds 1, 2 and 3), so there are 60 answers. I judged them by hand. An LLM (Claude Opus 5.5, in Claude Code) judged them independently as a second assessor, without seeing my scores. We gave the same score to 53 of the 60 answers (88 %). The differences were discussed, and I decided the final score.
+
+| | Correctness (mean) |
+|---|---|
+| All 60 answers | 0.56 |
+| Seed 1 / 2 / 3 | 0.55 / 0.58 / 0.54 |
+| Without the two retrieval misses (18 questions) | 0.62 |
+
+23 of the 60 answers contain all key facts, and 17 contain none. Four questions score 0 for all seeds: questions 8 and 20 because retrieval missed the correct chunk, and questions 4 and 13 because the model answered "I don't know" although the correct chunk was retrieved.
+
+While judging, two key facts turned out to be wrong and were corrected in `eval/questions.py`. In question 11, a key fact stated more firmly than the HCSS code supports that day-off requests cannot be granted. This was also corrected in the documents in `data/`. In question 17, a third key fact gave a reason that the question did not ask for. The answers were generated before the correction in `data/`.
 
 ## Limitations
 
-- **Answers are not evaluated yet.** The score above is about retrieval only.
+- **Correctness only, so far.** Faithfulness, which checks whether everything in an answer is supported by the retrieved chunks, is not measured yet. In question 8, the model filled in general knowledge that is not in the documents.
 - **A correct chunk does not guarantee a correct answer.** For question 4 ("Why not just run a separate regression for each worker?") the correct chunk is in the top 3, but the model answers "I don't know." When the question uses the wording of the document ("per-worker OLS"), it does answer correctly.
 - **The test set is small, and I wrote it myself** while building the pipeline. The score says little about other documents or other users.
 - **One split is specific to this data.** The section "Modelling choices" of the HCSS README covers several topics, so it is split further by its position (chunk 7). If that README changes, the split and the chunk numbers in `eval/questions.py` must be checked.
@@ -96,7 +126,7 @@ With 20 questions, a difference of one or two is small. The other reason for bge
 
 ## Next steps
 
-1. Evaluate the answers against the key facts in `eval/questions.py`.
+1. Measure faithfulness: whether everything in an answer is supported by the retrieved chunks.
 2. Add additional metrics in `eval/evaluate.py`, and make the baseline model selectable, so that every number in the table can be reproduced.
 3. Look into the two misses, for example by combining embeddings with keyword search.
 4. Store the embeddings, so that they don't need to be computed again at every start.
@@ -107,8 +137,9 @@ With 20 questions, a difference of one or two is small. The other reason for bge
 hcss_rag/
 ├── data/                # the documents: a copy of the HCSS README, design decisions, short sleep definition
 ├── eval/
-│   ├── evaluate.py      # measures retrieval: hit rate@1, hit rate@3 and MRR
-│   └── questions.py     # 20 questions with correct chunks and key facts
+│   ├── evaluate.py               # measures retrieval: hit rate@1, hit rate@3 and MRR
+│   ├── eval_answer_questions.py  # generates the answers (3 seeds) to judge correctness
+│   └── questions.py              # 20 questions with correct chunks and key facts
 ├── src/
 │   ├── ingest.py        # load, chunk and embed the documents
 │   ├── retriever.py     # cosine similarity and top 3

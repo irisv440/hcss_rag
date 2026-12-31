@@ -12,6 +12,7 @@ venv/
 
 # Scripts
 /eval/*.docx
+/eval/*.xlsx
 
 # Tests
 

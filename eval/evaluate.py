@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Created on Tue Nov 24 16:30:26 2026
+Evaluates the retrieval dimension of RAG with hit rate@1, hit rate@3 and mean reciprocal rank (MRR).
 
 @author: irisv
 """
@@ -29,52 +29,37 @@ labeled_chunks = build_index(labeled_chunks)
 print(len(labeled_chunks)) # expected: 38
 print(len(questions)) # expected: 20
 
-num_found = 0
+ranks = [] # per question: the place of the first correct chunk among all 38
 
 for q in questions:
-    
-    # question = questions[q]
-    results = retrieve(q["question"], labeled_chunks) # Question & 'database' labeled_chunks as input
-    
-    found = False
-    
-    for labeled_chunk, similarity in results: # 3 results
-        retrieved_chunk = (labeled_chunk["source"], labeled_chunk["number"])
+
+    # top_k = len(labeled_chunks) makes sure all 38 chunks are returned, from best to worst: one retrieve call per question
+    all_results = retrieve(q["question"], labeled_chunks, top_k=len(labeled_chunks)) # (labeled_chunk, similarity) pairs
+
+    # place of the first correct chunk; start=1 because a rank starts at 1, not at 0 like Python indexing
+    rank = None
+    for place_in_ranking, (labeled_chunk, similarity) in enumerate(all_results, start=1):
+        retrieved_chunk = (labeled_chunk["source"], labeled_chunk["number"]) # source (file) and number of the chunk, as a tuple
         if retrieved_chunk in q["correct_chunks"]:
-            found = True
-    
-    # If one of the correct chunks is found, 'found' stays True and 1 is added to num_found
-    if found:
-        num_found += 1
+            rank = place_in_ranking # starts at 1 
+            break
+    ranks.append(rank)
+
+    found = rank <= 3 # found: at least one correct chunk in the top 3
     print("Question", q["nr"], "- correct chunk in top 3:", found, "-", q["question"])
-    
+
     if not found:
-        for labeled_chunk, similarity in results:
+        for labeled_chunk, similarity in all_results[:3]: # the top 3 that was retrieved instead
             print("   retrieved:", labeled_chunk["source"], labeled_chunk["number"], round(similarity, 3))
         print("   correct:  ", q["correct_chunks"])
-        
-        # all 38 chunks, from best to worst
-        all_results = retrieve(q["question"], labeled_chunks, top_k=len(labeled_chunks)) # ranked results
-          
-        for place, result in enumerate(all_results, start=1):
-            labeled_chunk = result[0]
-            similarity = result[1] 
-            retrieved_chunk = (labeled_chunk["source"], labeled_chunk["number"])
-            if retrieved_chunk in q["correct_chunks"]:
-                print("   place of the correct chunk:", place, "- similarity:", round(similarity, 3))
+        similarity_correct = all_results[rank - 1][1] # rank -1, because all_results is zero-based.
+        print("   place of the correct chunk:", rank, "- similarity:", round(similarity_correct, 3))
 
+num_found = sum(r <= 3 for r in ranks)
 print("Correct chunk in top 3:", num_found, "of", len(questions))
 
-ranks = []
-for q in questions:
-    results = retrieve(q["question"], labeled_chunks, top_k=len(labeled_chunks))
-    for rank, (chunk, _) in enumerate(results, start=1): # index -> start=1 : rank needs to start at 1, not zero-based like usual python-indexing.
-        if (chunk["source"], chunk["number"]) in q["correct_chunks"]:
-            ranks.append(rank)
-            break
-
 hit1 = sum(r <= 1 for r in ranks) / len(questions)
-hit3 = sum(r <= 3 for r in ranks) / len(questions)
+hit3 = num_found / len(questions)
 mrr = sum(1 / r for r in ranks) / len(questions)
 
 print("Hit rate@1:", round(hit1, 2))
