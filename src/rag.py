@@ -10,7 +10,7 @@ from retriever import retrieve
 
 language_model =  'llama3.2:3b'
 
-def answer(question, labeled_chunks, seed=None):
+def answer(question, labeled_chunks, seed=None, temperature=0):
     # Retrieval: the 3 most similar chunks, as tuples (labeled_chunk, similarity)
     results = retrieve(question, labeled_chunks) # get similarities
     
@@ -30,9 +30,9 @@ def answer(question, labeled_chunks, seed=None):
     )
     
     # temperature 0: always pick the most likely token, so answers are (nearly) reproducible, temperature >>: more variation
-    # 0.2: a little variation between runs, but still mostly the most likely tokens (usual for factual tasks: 0 to 0.3)
+    # 0.2: a little variation between runs, but still mostly the most likely tokens (usual for factual tasks: 0 to 0.3); used by eval/eval_answer_questions.py
     # num_ctx: context window in tokens (prompt + answer); a prompt that does not fit is cut off silently
-    options = {'temperature': 0.2, 'num_ctx': 8192} # options dictionary
+    options = {'temperature': temperature, 'num_ctx': 8192} # options dictionary
     if seed is not None:
         options['seed'] = seed
 

@@ -103,7 +103,7 @@ With 20 questions, a difference of one or two is small. The other reason for bge
 
 **Answers: correctness**
 
-Each answer is judged against the key facts of its question. The score is the fraction of key facts the answer contains: meaning counts, and a half fact counts as 0, as in the nugget evaluation of TREC RAG 2024. `eval/eval_answer_questions.py` generates every answer three times (temperature 0.2, seeds 1, 2 and 3), so there are 60 answers. I judged them by hand. An LLM (Claude Opus 5.5, in Claude Code) judged them independently as a second assessor, without seeing my scores. We gave the same score to 53 of the 60 answers (88 %). The differences were discussed, and I decided the final score.
+Each answer is judged against the key facts of its question. The score is the fraction of key facts the answer contains: meaning counts, and a half fact counts as 0, as in the nugget evaluation of TREC RAG 2024. `eval/eval_answer_questions.py` generates every answer three times (temperature 0.2, seeds 1, 2 and 3), so there are 60 answers. I judged them by hand. An LLM (Claude Opus 5.5, in Claude Code) judged them independently as a second assessor, without seeing my scores. We gave the same score to 50 of the 60 answers (83 %). After the removal of a key fact in question 17 (see below), this became 53 of the 60 (88 %). The differences were discussed, and I decided the final score.
 
 | | Correctness (mean) |
 |---|---|

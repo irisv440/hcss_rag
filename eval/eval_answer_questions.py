@@ -29,7 +29,7 @@ answers = [] # one dictionary per answer: 20 questions x 3 seeds = 60 dictionari
 
 for q in questions: # questions = a list of dictionaries []
     for seed in seeds:
-        prompt, response, results = answer(q["question"], labeled_chunks, seed=seed)
+        prompt, response, results = answer(q["question"], labeled_chunks, seed=seed, temperature=0.2)
         answer_text = response['message']['content']
         prompt_length = response['prompt_eval_count']
         
