@@ -8,8 +8,6 @@ from pathlib import Path
 from docx import Document
 from sentence_transformers import SentenceTransformer
 
-# embedding_model = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'  # baseline: 17/20 on the same chunks
-# embedding_model = 'bge-m3' # 18/20
 hf_model = SentenceTransformer("BAAI/bge-m3")
 
 def chunk_markdown(text):

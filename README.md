@@ -85,14 +85,14 @@ The embeddings are computed again at every start, so the scripts take a while on
 - **Agreement** (judging): the share of answers to which both assessors gave the same correctness score.
 - **Faithfulness** (answers, not measured yet): whether everything in an answer is supported by the retrieved chunks.
 
-**Retrieval.** `eval/evaluate.py` reports hit rate@1, hit rate@3 and MRR for bge-m3. The baseline numbers are not yet reproducible with it (see Next steps).
+**Retrieval.** `eval/evaluate.py` reports hit rate@1, hit rate@3 and MRR. Both embedding models were measured on the same 38 chunks. To measure bge-base-en-v1.5, change the model in `src/ingest.py`.
 
 | Embedding model | Hit rate@1 | Hit rate@3 | MRR |
 |---|---|---|---|
-| bge-base-en-v1.5 (baseline) | 14 / 20 | 17 / 20 | not measured yet |
+| bge-base-en-v1.5 | 13 / 20 | 16 / 20 | 0.76 |
 | **bge-m3** | **16 / 20** | **18 / 20** | **0.86** |
 
-With 20 questions, a difference of one or two is small. The other reason for bge-m3 is input length: bge-base-en-v1.5 reads at most 512 tokens; bge-m3 reads up to 8192.
+bge-m3 scores higher on all three metrics, but with 20 questions a difference of two or three is small. Another reason for bge-m3 is input length: bge-base-en-v1.5 reads at most 512 tokens, and bge-m3 reads up to 8192.
 
 **The two misses**
 
@@ -127,9 +127,8 @@ While judging, two key facts turned out to be wrong and were corrected in `eval/
 ## Next steps
 
 1. Measure faithfulness: whether everything in an answer is supported by the retrieved chunks.
-2. Add additional metrics in `eval/evaluate.py`, and make the baseline model selectable, so that every number in the table can be reproduced.
-3. Look into the two misses, for example by combining embeddings with keyword search.
-4. Store the embeddings, so that they don't need to be computed again at every start.
+2. Look into the two misses, for example by combining embeddings with keyword search.
+3. Store the embeddings, so that they don't need to be computed again at every start.
 
 ## Project structure
 
